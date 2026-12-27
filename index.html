@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Denopro256 Trader & Digit Analyzer</title>
+  <title>Denopro256 Trader & Deriv Auth Tool</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #0e1117; color: #f1f5f9; padding: 14px; }
@@ -16,6 +16,10 @@
     .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #8b949e; margin-bottom: 10px; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     select, input { background: #0d1117; color: #f1f5f9; border: 1px solid #30363d; padding: 10px; border-radius: 8px; width: 100%; font-size: 14px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .badge-demo { background: rgba(56, 139, 253, 0.2); color: #58a6ff; border: 1px solid #1f6feb; }
+    .badge-real { background: rgba(46, 160, 67, 0.2); color: #3fb950; border: 1px solid #2ea043; }
+    .badge-off { background: rgba(218, 54, 51, 0.2); color: #f85149; border: 1px solid #da3633; }
     .tick-box { text-align: center; padding: 14px; background: #0d1117; border-radius: 10px; border: 1px solid #30363d; margin-top: 12px; }
     .price { font-size: 26px; font-weight: 700; letter-spacing: 1px; }
     .last-digit { display: inline-block; background: #ff444f; color: #fff; padding: 2px 10px; border-radius: 6px; margin-left: 6px; }
@@ -53,28 +57,49 @@
     .btn-red { background: #da3633; padding: 13px; font-size: 14px; }
     .btn-blue { background: #1f6feb; padding: 13px; font-size: 14px; }
     .btn-purple { background: #8957e5; padding: 13px; font-size: 14px; }
-    .log { font-size: 12px; background: #0d1117; padding: 10px; border-radius: 8px; max-height: 140px; overflow-y: auto; border: 1px solid #30363d; color: #8b949e; }
+    .log { font-size: 12px; background: #0d1117; padding: 10px; border-radius: 8px; max-height: 150px; overflow-y: auto; border: 1px solid #30363d; color: #8b949e; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <div class="brand">Denopro256 Trader</div>
+      <div>
+        <div class="brand">Denopro256 Trader</div>
+        <div style="margin-top:4px;">
+          <span id="authBadge" class="badge badge-off">Not Authorized</span>
+        </div>
+      </div>
       <div id="authArea">
         <button class="btn" onclick="loginWithDeriv()">Login with Deriv</button>
       </div>
     </div>
 
-    <div class="card" id="accountCard" style="display:none;">
+    <!-- Deriv Authorization & Account Switcher Card -->
+    <div class="card">
+      <div class="section-title">Deriv Account Authorization</div>
+
+      <!-- Active Account Info (shown once authorized) -->
+      <div id="accountPanel" style="display:none; margin-bottom:12px; padding:12px; background:#0d1117; border-radius:10px; border:1px solid #30363d;">
+        <div class="row">
+          <div style="flex:1;">
+            <div style="font-size:11px;color:#8b949e;">Account ID & Type</div>
+            <select id="accountSelect" onchange="switchAccount()" style="margin-top:4px;"></select>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;color:#8b949e;">Live Balance</div>
+            <div id="balanceDisplay" style="font-size:20px;font-weight:700;color:#3fb950;">0.00 USD</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#8b949e;margin-top:8px;" id="accountEmail"></div>
+      </div>
+
+      <!-- Manual API Token Fallback -->
+      <div style="font-size:12px;color:#8b949e;margin-bottom:6px;">
+        Option 1: Tap <b>Login with Deriv</b> above &nbsp;|&nbsp; Option 2: Paste API Token below
+      </div>
       <div class="row">
-        <div style="flex:1;">
-          <div style="font-size:12px;color:#8b949e;">Active Account</div>
-          <select id="accountSelect" onchange="switchAccount()" style="margin-top:4px;"></select>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:12px;color:#8b949e;">Balance</div>
-          <div id="balanceDisplay" style="font-size:20px;font-weight:700;color:#3fb950;">0.00 USD</div>
-        </div>
+        <input type="password" id="manualTokenInput" placeholder="Paste Deriv API Token (Read + Trade)..." style="flex:2;" />
+        <button class="btn btn-green" onclick="authorizeManualToken()" style="flex:1; padding:10px;">Authorize</button>
       </div>
     </div>
 
@@ -174,18 +199,20 @@
 
     <div class="card">
       <div class="section-title">Activity Log</div>
-      <div class="log" id="logBox">Ready. Tap "Login with Deriv" to connect your account.</div>
+      <div class="log" id="logBox">Ready. Tap "Login with Deriv" or paste an API token to authorize.</div>
     </div>
   </div>
 
   <script>
     const WS_APP_ID = "1089";
     const OAUTH_CLIENT_ID = "35m51kWpecpqUCFl2dIeh";
-    const WS_SERVERS = ["derivws.com", "derivws.com", "derivws.com"];
+    const DOMAIN_BASE = ["derivws", "com"].join(".");
+    const SUBDOMAINS = ["ws", "blue", "green", "frontend"];
     let serverIdx = 0;
     let ws;
     let accounts = [];
     let currentToken = "";
+    let currentCurrency = "USD";
     let currentSymbol = "1HZ100V";
     let digitHistory = [];
     let pipSize = 2;
@@ -211,7 +238,12 @@
         window.history.replaceState({}, document.title, window.location.pathname);
       } else {
         const saved = localStorage.getItem("deriv_accounts");
-        if (saved) accounts = JSON.parse(saved);
+        if (saved) {
+          accounts = JSON.parse(saved);
+        } else {
+          const singleToken = localStorage.getItem("deriv_manual_token");
+          if (singleToken) currentToken = singleToken;
+        }
       }
     }
 
@@ -220,26 +252,54 @@
       window.location.href = `https://${oauthHost}/oauth2/authorize?app_id=${OAUTH_CLIENT_ID}&l=EN`;
     }
 
+    function authorizeManualToken() {
+      const token = document.getElementById("manualTokenInput").value.trim();
+      if (!token) {
+        log("Please paste a valid Deriv API token first.");
+        return;
+      }
+      currentToken = token;
+      localStorage.setItem("deriv_manual_token", token);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ authorize: currentToken }));
+      } else {
+        log("Waiting for WebSocket connection to authorize...");
+      }
+    }
+
     function logout() {
       localStorage.removeItem("deriv_accounts");
+      localStorage.removeItem("deriv_manual_token");
       accounts = [];
       currentToken = "";
       location.reload();
     }
 
     function initAccountUI() {
-      if (accounts.length === 0) return;
-      document.getElementById("authArea").innerHTML = `<button class="btn btn-secondary" onclick="logout()">Logout</button>`;
-      document.getElementById("accountCard").style.display = "block";
-      const sel = document.getElementById("accountSelect");
-      sel.innerHTML = accounts.map((a, idx) => `<option value="${idx}">${a.acct} (${a.cur})</option>`).join("");
-      currentToken = accounts[0].token;
+      if (accounts.length > 0) {
+        document.getElementById("authArea").innerHTML = `<button class="btn btn-secondary" onclick="logout()">Logout</button>`;
+        document.getElementById("accountPanel").style.display = "block";
+        const sel = document.getElementById("accountSelect");
+        sel.innerHTML = accounts.map((a, idx) => {
+          const label = a.acct.startsWith("VRTC") ? "DEMO" : "REAL";
+          return `<option value="${idx}">${a.acct} (${label} - ${a.cur})</option>`;
+        }).join("");
+        currentToken = accounts[0].token;
+        currentCurrency = accounts[0].cur;
+      } else if (currentToken) {
+        document.getElementById("authArea").innerHTML = `<button class="btn btn-secondary" onclick="logout()">Logout</button>`;
+        document.getElementById("accountPanel").style.display = "block";
+      }
     }
 
     function switchAccount() {
       const idx = document.getElementById("accountSelect").value;
       currentToken = accounts[idx].token;
-      ws.send(JSON.stringify({ authorize: currentToken }));
+      currentCurrency = accounts[idx].cur;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ forget_all: "balance" }));
+        ws.send(JSON.stringify({ authorize: currentToken }));
+      }
     }
 
     function renderAnalysis(latestDigit = null) {
@@ -297,10 +357,12 @@
     }
 
     function connectWS() {
-      const host = WS_SERVERS[serverIdx % WS_SERVERS.length];
+      const sub = SUBDOMAINS[serverIdx % SUBDOMAINS.length];
+      const host = `${sub}.${DOMAIN_BASE}`;
       ws = new WebSocket(`wss://${host}/websockets/v3?app_id=${WS_APP_ID}`);
       ws.onopen = () => {
         document.getElementById("wsStatus").innerText = `Connected (${host})`;
+        log(`Connected to ${host}`);
         loadMarketData();
         if (currentToken) {
           ws.send(JSON.stringify({ authorize: currentToken }));
@@ -336,19 +398,38 @@
           renderAnalysis(digit);
         }
         if (data.authorize) {
-          document.getElementById("balanceDisplay").innerText = `${data.authorize.balance} ${data.authorize.currency}`;
-          log(`Authorized: ${data.authorize.loginid}`);
+          const auth = data.authorize;
+          currentCurrency = auth.currency || "USD";
+          document.getElementById("authArea").innerHTML = `<button class="btn btn-secondary" onclick="logout()">Logout</button>`;
+          document.getElementById("accountPanel").style.display = "block";
+          document.getElementById("balanceDisplay").innerText = `${Number(auth.balance).toFixed(2)} ${currentCurrency}`;
+          document.getElementById("accountEmail").innerText = `Authorized as ${auth.fullname || auth.loginid} (${auth.email || auth.loginid})`;
+
+          const badge = document.getElementById("authBadge");
+          if (auth.is_virtual) {
+            badge.className = "badge badge-demo";
+            badge.innerText = `DEMO (${auth.loginid})`;
+          } else {
+            badge.className = "badge badge-real";
+            badge.innerText = `REAL (${auth.loginid})`;
+          }
+
+          if (accounts.length === 0) {
+            document.getElementById("accountSelect").innerHTML = `<option value="0">${auth.loginid} (${auth.is_virtual ? 'DEMO' : 'REAL'} - ${currentCurrency})</option>`;
+          }
+
+          log(`Authorized: ${auth.loginid} | Balance: ${auth.balance} ${currentCurrency}`);
           ws.send(JSON.stringify({ balance: 1, subscribe: 1 }));
         }
         if (data.balance) {
-          document.getElementById("balanceDisplay").innerText = `${data.balance.balance} ${data.balance.currency}`;
+          document.getElementById("balanceDisplay").innerText = `${Number(data.balance.balance).toFixed(2)} ${data.balance.currency}`;
         }
         if (data.buy) {
           log(`Bought contract ID ${data.buy.contract_id} for $${data.buy.buy_price}`);
         }
       };
       ws.onerror = () => {
-        log(`Server ${host} blocked or unreachable, trying backup...`);
+        log(`Server ${host} unreachable, trying next...`);
       };
       ws.onclose = () => {
         serverIdx++;
@@ -375,7 +456,7 @@
 
     function buyDigit(contractType, needsBarrier = false) {
       if (!currentToken) {
-        log("Please tap 'Login with Deriv' first.");
+        log("Please authorize first via 'Login with Deriv' or your API token.");
         return;
       }
       const stake = parseFloat(document.getElementById("stakeInput").value) || 0.35;
@@ -383,7 +464,7 @@
         amount: stake,
         basis: "stake",
         contract_type: contractType,
-        currency: "USD",
+        currency: currentCurrency,
         duration: 1,
         duration_unit: "t",
         symbol: currentSymbol
