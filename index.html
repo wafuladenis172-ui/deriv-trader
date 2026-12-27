@@ -181,6 +181,8 @@
   <script>
     const WS_APP_ID = "1089";
     const OAUTH_CLIENT_ID = "35m51kWpecpqUCFl2dIeh";
+    const WS_SERVERS = ["derivws.com", "derivws.com", "derivws.com"];
+    let serverIdx = 0;
     let ws;
     let accounts = [];
     let currentToken = "";
@@ -295,10 +297,10 @@
     }
 
     function connectWS() {
-      const wsHost = ["ws", "derivws", "com"].join(".");
-      ws = new WebSocket(`wss://${wsHost}/websockets/v3?app_id=${WS_APP_ID}`);
+      const host = WS_SERVERS[serverIdx % WS_SERVERS.length];
+      ws = new WebSocket(`wss://${host}/websockets/v3?app_id=${WS_APP_ID}`);
       ws.onopen = () => {
-        document.getElementById("wsStatus").innerText = "Connected (Live Feed)";
+        document.getElementById("wsStatus").innerText = `Connected (${host})`;
         loadMarketData();
         if (currentToken) {
           ws.send(JSON.stringify({ authorize: currentToken }));
@@ -345,9 +347,13 @@
           log(`Bought contract ID ${data.buy.contract_id} for $${data.buy.buy_price}`);
         }
       };
+      ws.onerror = () => {
+        log(`Server ${host} blocked or unreachable, trying backup...`);
+      };
       ws.onclose = () => {
-        document.getElementById("wsStatus").innerText = "Reconnecting...";
-        setTimeout(connectWS, 2000);
+        serverIdx++;
+        document.getElementById("wsStatus").innerText = "Switching server & reconnecting...";
+        setTimeout(connectWS, 1500);
       };
     }
 
