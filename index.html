@@ -19,7 +19,7 @@
     .tick-box { text-align: center; padding: 14px; background: #0d1117; border-radius: 10px; border: 1px solid #30363d; margin-top: 12px; }
     .price { font-size: 26px; font-weight: 700; letter-spacing: 1px; }
     .last-digit { display: inline-block; background: #ff444f; color: #fff; padding: 2px 10px; border-radius: 6px; margin-left: 6px; }
-    .status { font-size: 12px; color: #8b949e; margin-top: 4px; }
+    .status { font-size: 12px; color: #3fb950; margin-top: 4px; }
 
     /* Recent Digits Strip */
     .recent-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; justify-content: center; }
@@ -179,7 +179,8 @@
   </div>
 
   <script>
-    const APP_ID = "35m51kWpecpqUCFl2dIeh";
+    const WS_APP_ID = "1089";
+    const OAUTH_CLIENT_ID = "35m51kWpecpqUCFl2dIeh";
     let ws;
     let accounts = [];
     let currentToken = "";
@@ -214,7 +215,7 @@
 
     function loginWithDeriv() {
       const oauthHost = ["oauth", "deriv", "com"].join(".");
-      window.location.href = `https://${oauthHost}/oauth2/authorize?app_id=${APP_ID}&l=EN`;
+      window.location.href = `https://${oauthHost}/oauth2/authorize?app_id=${OAUTH_CLIENT_ID}&l=EN`;
     }
 
     function logout() {
@@ -295,7 +296,7 @@
 
     function connectWS() {
       const wsHost = ["ws", "derivws", "com"].join(".");
-      ws = new WebSocket(`wss://${wsHost}/websockets/v3?app_id=${APP_ID}`);
+      ws = new WebSocket(`wss://${wsHost}/websockets/v3?app_id=${WS_APP_ID}`);
       ws.onopen = () => {
         document.getElementById("wsStatus").innerText = "Connected (Live Feed)";
         loadMarketData();
