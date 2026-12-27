@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Denopro256 Trader</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0e1117; color: #f1f5f9; padding: 16px; }
+    .container { max-width: 540px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: #161b22; padding: 14px 16px; border-radius: 12px; border: 1px solid #30363d; margin-bottom: 16px; }
+    .brand { font-size: 18px; font-weight: 700; color: #ff444f; }
+    .btn { background: #ff444f; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+    .btn-secondary { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    select, input { background: #0d1117; color: #f1f5f9; border: 1px solid #30363d; padding: 10px; border-radius: 8px; width: 100%; font-size: 14px; }
+    .tick-box { text-align: center; padding: 16px; background: #0d1117; border-radius: 10px; border: 1px solid #30363d; }
+    .price { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
+    .last-digit { display: inline-block; background: #ff444f; color: #fff; padding: 2px 10px; border-radius: 6px; margin-left: 6px; }
+    .status { font-size: 12px; color: #8b949e; margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .btn-buy { background: #2ea043; padding: 14px; font-size: 15px; }
+    .btn-sell { background: #da3633; padding: 14px; font-size: 15px; }
+    .log { font-size: 12px; background: #0d1117; padding: 10px; border-radius: 8px; max-height: 140px; overflow-y: auto; border: 1px solid #30363d; color: #8b949e; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">Denopro256 Trader</div>
+      <div id="authArea">
+        <button class="btn" onclick="loginWithDeriv()">Login with Deriv</button>
+      </div>
+    </div>
+
+    <div class="card" id="accountCard" style="display:none;">
+      <div class="row">
+        <div>
+          <div style="font-size:12px;color:#8b949e;">Active Account</div>
+          <select id="accountSelect" onchange="switchAccount()" style="margin-top:4px;"></select>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;color:#8b949e;">Balance</div>
+          <div id="balanceDisplay" style="font-size:20px;font-weight:700;color:#3fb950;">0.00 USD</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label style="font-size:12px;color:#8b949e;">Select Volatility Market</label>
+      <select id="symbolSelect" onchange="subscribeTicks()" style="margin-top:6px;margin-bottom:14px;">
+        <option value="1HZ100V">Volatility 100 (1s) Index</option>
+        <option value="R_100">Volatility 100 Index</option>
+        <option value="1HZ75V">Volatility 75 (1s) Index</option>
+        <option value="R_75">Volatility 75 Index</option>
+        <option value="1HZ50V">Volatility 50 (1s) Index</option>
+        <option value="1HZ25V">Volatility 25 (1s) Index</option>
+        <option value="1HZ10V">Volatility 10 (1s) Index</option>
+      </select>
+
+      <div class="tick-box">
+        <div style="font-size:12px;color:#8b949e;margin-bottom:4px;">LIVE QUOTE & LAST DIGIT</div>
+        <div class="price">
+          <span id="quotePrice">---.--</span>
+          <span class="last-digit" id="lastDigit">-</span>
+        </div>
+        <div class="status" id="wsStatus">Connecting to Deriv...</div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label style="font-size:12px;color:#8b949e;">Stake (USD)</label>
+        <input type="number" id="stakeInput" value="0.35" step="0.01" min="0.35" style="margin-top:4px;" />
+      </div>
+
+      <div class="grid-2">
+        <button class="btn btn-buy" onclick="buyDigit('DIGITEVEN')">Trade EVEN</button>
+        <button class="btn btn-sell" onclick="buyDigit('DIGITODD')">Trade ODD</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12px;color:#8b949e;margin-bottom:6px;">Activity Log</div>
+      <div class="log" id="logBox">Ready. Click "Login with Deriv" to connect your account.</div>
+    </div>
+  </div>
+
+  <script>
+    const APP_ID = "35m51kWpecpqUCFl2dIeh";
+    let ws;
+    let accounts = [];
+    let currentToken = "";
+    let currentSymbol = "1HZ100V";
+
+    function log(msg) {
+      const box = document.getElementById("logBox");
+      box.innerHTML = `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>` + box.innerHTML;
+    }
+
+    function parseOAuthTokens() {
+      const params = new URLSearchParams(window.location.search);
+      let i = 1;
+      while (params.has(`acct${i}`) && params.has(`token${i}`)) {
+        accounts.push({
+          acct: params.get(`acct${i}`),
+          token: params.get(`token${i}`),
+          cur: params.get(`cur${i}`) || "USD"
+        });
+        i++;
+      }
+      if (accounts.length > 0) {
+        localStorage.setItem("deriv_accounts", JSON.stringify(accounts));
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else {
+        const saved = localStorage.getItem("deriv_accounts");
+        if (saved) accounts = JSON.parse(saved);
+      }
+    }
+
+    function loginWithDeriv() {
+      window.location.href = `https://deriv.com{APP_ID}&l=EN`;
+    }
+
+    function logout() {
+      localStorage.removeItem("deriv_accounts");
+      accounts = [];
+      currentToken = "";
+      location.reload();
+    }
+
+    function initAccountUI() {
+      if (accounts.length === 0) return;
+      document.getElementById("authArea").innerHTML = `<button class="btn btn-secondary" onclick="logout()">Logout</button>`;
+      document.getElementById("accountCard").style.display = "block";
+      const sel = document.getElementById("accountSelect");
+      sel.innerHTML = accounts.map((a, idx) => `<option value="${idx}">${a.acct} (${a.cur})</option>`).join("");
+      currentToken = accounts[0].token;
+    }
+
+    function switchAccount() {
+      const idx = document.getElementById("accountSelect").value;
+      currentToken = accounts[idx].token;
+      ws.send(JSON.stringify({ authorize: currentToken }));
+    }
+
+    function connectWS() {
+      ws = new WebSocket(`wss://derivws.com{APP_ID}`);
+      ws.onopen = () => {
+        document.getElementById("wsStatus").innerText = "Connected (Live Feed)";
+        subscribeTicks();
+        if (currentToken) {
+          ws.send(JSON.stringify({ authorize: currentToken }));
+        }
+      };
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.error) {
+          log(`Error: ${data.error.message}`);
+          return;
+        }
+        if (data.tick) {
+          const quote = data.tick.quote.toFixed(data.tick.pip_size);
+          document.getElementById("quotePrice").innerText = quote;
+          document.getElementById("lastDigit").innerText = quote.slice(-1);
+        }
+        if (data.authorize) {
+          document.getElementById("balanceDisplay").innerText = `${data.authorize.balance} ${data.authorize.currency}`;
+          log(`Authorized: ${data.authorize.loginid}`);
+          ws.send(JSON.stringify({ balance: 1, subscribe: 1 }));
+        }
+        if (data.balance) {
+          document.getElementById("balanceDisplay").innerText = `${data.balance.balance} ${data.balance.currency}`;
+        }
+        if (data.buy) {
+          log(`Bought contract ID ${data.buy.contract_id} for $${data.buy.buy_price}`);
+        }
+      };
+      ws.onclose = () => {
+        document.getElementById("wsStatus").innerText = "Reconnecting...";
+        setTimeout(connectWS, 2000);
+      };
+    }
+
+    function subscribeTicks() {
+      currentSymbol = document.getElementById("symbolSelect").value;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ forget_all: "ticks" }));
+        ws.send(JSON.stringify({ ticks: currentSymbol, subscribe: 1 }));
+      }
+    }
+
+    function buyDigit(contractType) {
+      if (!currentToken) {
+        log("Please click 'Login with Deriv' first.");
+        return;
+      }
+      const stake = parseFloat(document.getElementById("stakeInput").value) || 0.35;
+      ws.send(JSON.stringify({
+        buy: 1,
+        price: stake,
+        parameters: {
+          amount: stake,
+          basis: "stake",
+          contract_type: contractType,
+          currency: "USD",
+          duration: 1,
+          duration_unit: "t",
+          symbol: currentSymbol
+        }
+      }));
+    }
+
+    parseOAuthTokens();
+    initAccountUI();
+    connectWS();
+  </script>
+</body>
+</html>
