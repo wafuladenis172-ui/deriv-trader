@@ -3,25 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Denopro256 Trader</title>
+  <title>Denopro256 Trader & Digit Analyzer</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0e1117; color: #f1f5f9; padding: 16px; }
-    .container { max-width: 540px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; background: #161b22; padding: 14px 16px; border-radius: 12px; border: 1px solid #30363d; margin-bottom: 16px; }
+    body { margin: 0; background: #0e1117; color: #f1f5f9; padding: 14px; }
+    .container { max-width: 560px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: #161b22; padding: 14px 16px; border-radius: 12px; border: 1px solid #30363d; margin-bottom: 14px; }
     .brand { font-size: 18px; font-weight: 700; color: #ff444f; }
-    .btn { background: #ff444f; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+    .btn { background: #ff444f; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
     .btn-secondary { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
-    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #8b949e; margin-bottom: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     select, input { background: #0d1117; color: #f1f5f9; border: 1px solid #30363d; padding: 10px; border-radius: 8px; width: 100%; font-size: 14px; }
-    .tick-box { text-align: center; padding: 16px; background: #0d1117; border-radius: 10px; border: 1px solid #30363d; }
-    .price { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
+    .tick-box { text-align: center; padding: 14px; background: #0d1117; border-radius: 10px; border: 1px solid #30363d; margin-top: 12px; }
+    .price { font-size: 26px; font-weight: 700; letter-spacing: 1px; }
     .last-digit { display: inline-block; background: #ff444f; color: #fff; padding: 2px 10px; border-radius: 6px; margin-left: 6px; }
-    .status { font-size: 12px; color: #8b949e; margin-top: 6px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .btn-buy { background: #2ea043; padding: 14px; font-size: 15px; }
-    .btn-sell { background: #da3633; padding: 14px; font-size: 15px; }
+    .status { font-size: 12px; color: #8b949e; margin-top: 4px; }
+
+    /* Recent Digits Strip */
+    .recent-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; justify-content: center; }
+    .digit-pill { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+    .pill-even { background: rgba(56, 139, 253, 0.2); color: #58a6ff; border: 1px solid #1f6feb; }
+    .pill-odd { background: rgba(210, 153, 34, 0.2); color: #e3b341; border: 1px solid #9e6a03; }
+
+    /* 0-9 Heatmap Grid */
+    .digit-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .digit-cell { background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 10px 4px; text-align: center; transition: 0.15s; }
+    .digit-cell.hot { border-color: #2ea043; background: rgba(46, 160, 67, 0.16); }
+    .digit-cell.cold { border-color: #da3633; background: rgba(218, 54, 51, 0.16); }
+    .digit-cell.active { box-shadow: 0 0 0 2px #ff444f; }
+    .d-num { font-size: 17px; font-weight: 800; }
+    .d-pct { font-size: 12px; color: #c9d1d9; margin-top: 2px; font-weight: 600; }
+    .d-bar-bg { height: 4px; background: #21262d; border-radius: 2px; margin: 6px 8px 0; overflow: hidden; }
+    .d-bar-fill { height: 100%; background: #58a6ff; }
+    .digit-cell.hot .d-bar-fill { background: #3fb950; }
+    .digit-cell.cold .d-bar-fill { background: #f85149; }
+
+    /* Stat Bars */
+    .stat-group { margin-top: 12px; }
+    .stat-labels { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .split-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: #21262d; }
+    .bar-left { background: #2ea043; transition: width 0.2s; }
+    .bar-right { background: #da3633; transition: width 0.2s; }
+
+    /* Trade Buttons */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .btn-green { background: #2ea043; padding: 13px; font-size: 14px; }
+    .btn-red { background: #da3633; padding: 13px; font-size: 14px; }
+    .btn-blue { background: #1f6feb; padding: 13px; font-size: 14px; }
+    .btn-purple { background: #8957e5; padding: 13px; font-size: 14px; }
     .log { font-size: 12px; background: #0d1117; padding: 10px; border-radius: 8px; max-height: 140px; overflow-y: auto; border: 1px solid #30363d; color: #8b949e; }
   </style>
 </head>
@@ -36,7 +67,7 @@
 
     <div class="card" id="accountCard" style="display:none;">
       <div class="row">
-        <div>
+        <div style="flex:1;">
           <div style="font-size:12px;color:#8b949e;">Active Account</div>
           <select id="accountSelect" onchange="switchAccount()" style="margin-top:4px;"></select>
         </div>
@@ -47,41 +78,103 @@
       </div>
     </div>
 
+    <!-- Market & Live Tick Card -->
     <div class="card">
-      <label style="font-size:12px;color:#8b949e;">Select Volatility Market</label>
-      <select id="symbolSelect" onchange="subscribeTicks()" style="margin-top:6px;margin-bottom:14px;">
-        <option value="1HZ100V">Volatility 100 (1s) Index</option>
-        <option value="R_100">Volatility 100 Index</option>
-        <option value="1HZ75V">Volatility 75 (1s) Index</option>
-        <option value="R_75">Volatility 75 Index</option>
-        <option value="1HZ50V">Volatility 50 (1s) Index</option>
-        <option value="1HZ25V">Volatility 25 (1s) Index</option>
-        <option value="1HZ10V">Volatility 10 (1s) Index</option>
-      </select>
+      <div class="row">
+        <div style="flex:2;">
+          <label style="font-size:12px;color:#8b949e;">Market</label>
+          <select id="symbolSelect" onchange="loadMarketData()" style="margin-top:4px;">
+            <option value="1HZ100V">Volatility 100 (1s)</option>
+            <option value="R_100">Volatility 100</option>
+            <option value="1HZ75V">Volatility 75 (1s)</option>
+            <option value="R_75">Volatility 75</option>
+            <option value="1HZ50V">Volatility 50 (1s)</option>
+            <option value="1HZ25V">Volatility 25 (1s)</option>
+            <option value="1HZ10V">Volatility 10 (1s)</option>
+          </select>
+        </div>
+        <div style="flex:1;">
+          <label style="font-size:12px;color:#8b949e;">Tick Window</label>
+          <select id="tickCountSelect" onchange="loadMarketData()" style="margin-top:4px;">
+            <option value="25">25 Ticks</option>
+            <option value="50">50 Ticks</option>
+            <option value="100" selected>100 Ticks</option>
+            <option value="500">500 Ticks</option>
+          </select>
+        </div>
+      </div>
 
       <div class="tick-box">
-        <div style="font-size:12px;color:#8b949e;margin-bottom:4px;">LIVE QUOTE & LAST DIGIT</div>
+        <div style="font-size:11px;color:#8b949e;">LIVE QUOTE & LAST DIGIT</div>
         <div class="price">
           <span id="quotePrice">---.--</span>
           <span class="last-digit" id="lastDigit">-</span>
         </div>
         <div class="status" id="wsStatus">Connecting to Deriv...</div>
+        <div class="recent-strip" id="recentStrip"></div>
+      </div>
+    </div>
+
+    <!-- Live Digit Analysis Card -->
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <div class="section-title" style="margin:0;">Digit Distribution (0–9)</div>
+        <div style="font-size:11px;color:#8b949e;">
+          <span style="color:#3fb950;">● Hot</span> &nbsp; <span style="color:#f85149;">● Cold</span>
+        </div>
+      </div>
+      <div class="digit-grid" id="digitGrid"></div>
+
+      <div class="stat-group">
+        <div class="stat-labels">
+          <span style="color:#3fb950;">EVEN: <span id="evenPct">50.0%</span></span>
+          <span style="color:#f85149;">ODD: <span id="oddPct">50.0%</span></span>
+        </div>
+        <div class="split-bar">
+          <div class="bar-left" id="evenBar" style="width:50%;"></div>
+          <div class="bar-right" id="oddBar" style="width:50%;"></div>
+        </div>
       </div>
 
-      <div style="margin-top:14px;">
-        <label style="font-size:12px;color:#8b949e;">Stake (USD)</label>
-        <input type="number" id="stakeInput" value="0.35" step="0.01" min="0.35" style="margin-top:4px;" />
+      <div class="stat-group">
+        <div class="stat-labels">
+          <span style="color:#3fb950;">OVER 4 (5–9): <span id="overPct">50.0%</span></span>
+          <span style="color:#f85149;">UNDER 5 (0–4): <span id="underPct">50.0%</span></span>
+        </div>
+        <div class="split-bar">
+          <div class="bar-left" id="overBar" style="width:50%;"></div>
+          <div class="bar-right" id="underBar" style="width:50%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trade Execution Card -->
+    <div class="card">
+      <div class="section-title">Quick Trade Execution</div>
+      <div class="row">
+        <div style="flex:1;">
+          <label style="font-size:12px;color:#8b949e;">Stake (USD)</label>
+          <input type="number" id="stakeInput" value="0.35" step="0.01" min="0.35" style="margin-top:4px;" />
+        </div>
+        <div style="flex:1;">
+          <label style="font-size:12px;color:#8b949e;">Digit Prediction (0–9)</label>
+          <input type="number" id="barrierInput" value="4" min="0" max="9" style="margin-top:4px;" />
+        </div>
       </div>
 
       <div class="grid-2">
-        <button class="btn btn-buy" onclick="buyDigit('DIGITEVEN')">Trade EVEN</button>
-        <button class="btn btn-sell" onclick="buyDigit('DIGITODD')">Trade ODD</button>
+        <button class="btn btn-green" onclick="buyDigit('DIGITEVEN')">Trade EVEN</button>
+        <button class="btn btn-red" onclick="buyDigit('DIGITODD')">Trade ODD</button>
+        <button class="btn btn-blue" onclick="buyDigit('DIGITOVER', true)">Trade OVER</button>
+        <button class="btn btn-blue" onclick="buyDigit('DIGITUNDER', true)">Trade UNDER</button>
+        <button class="btn btn-purple" onclick="buyDigit('DIGITMATCH', true)">MATCHES</button>
+        <button class="btn btn-secondary" onclick="buyDigit('DIGITDIFF', true)">DIFFERS</button>
       </div>
     </div>
 
     <div class="card">
-      <div style="font-size:12px;color:#8b949e;margin-bottom:6px;">Activity Log</div>
-      <div class="log" id="logBox">Ready. Click "Login with Deriv" to connect your account.</div>
+      <div class="section-title">Activity Log</div>
+      <div class="log" id="logBox">Ready. Tap "Login with Deriv" to connect your account.</div>
     </div>
   </div>
 
@@ -91,6 +184,8 @@
     let accounts = [];
     let currentToken = "";
     let currentSymbol = "1HZ100V";
+    let digitHistory = [];
+    let pipSize = 2;
 
     function log(msg) {
       const box = document.getElementById("logBox");
@@ -118,7 +213,8 @@
     }
 
     function loginWithDeriv() {
-      window.location.href = `https://deriv.com{APP_ID}&l=EN`;
+      const oauthHost = ["oauth", "deriv", "com"].join(".");
+      window.location.href = `https://${oauthHost}/oauth2/authorize?app_id=${APP_ID}&l=EN`;
     }
 
     function logout() {
@@ -143,11 +239,66 @@
       ws.send(JSON.stringify({ authorize: currentToken }));
     }
 
+    function renderAnalysis(latestDigit = null) {
+      const total = digitHistory.length;
+      if (total === 0) return;
+
+      const counts = Array(10).fill(0);
+      let evenCount = 0;
+      let over4Count = 0;
+
+      digitHistory.forEach(d => {
+        counts[d]++;
+        if (d % 2 === 0) evenCount++;
+        if (d > 4) over4Count++;
+      });
+
+      const maxCount = Math.max(...counts);
+      const minCount = Math.min(...counts);
+
+      const grid = document.getElementById("digitGrid");
+      grid.innerHTML = counts.map((c, digit) => {
+        const pct = ((c / total) * 100).toFixed(1);
+        let cls = "digit-cell";
+        if (c === maxCount && maxCount > minCount) cls += " hot";
+        else if (c === minCount && maxCount > minCount) cls += " cold";
+        if (digit === latestDigit) cls += " active";
+
+        return `
+          <div class="${cls}">
+            <div class="d-num">${digit}</div>
+            <div class="d-pct">${pct}%</div>
+            <div class="d-bar-bg"><div class="d-bar-fill" style="width:${Math.min(pct * 4, 100)}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      const evenPct = ((evenCount / total) * 100).toFixed(1);
+      const oddPct = (100 - evenPct).toFixed(1);
+      document.getElementById("evenPct").innerText = `${evenPct}%`;
+      document.getElementById("oddPct").innerText = `${oddPct}%`;
+      document.getElementById("evenBar").style.width = `${evenPct}%`;
+      document.getElementById("oddBar").style.width = `${oddPct}%`;
+
+      const overPct = ((over4Count / total) * 100).toFixed(1);
+      const underPct = (100 - overPct).toFixed(1);
+      document.getElementById("overPct").innerText = `${overPct}%`;
+      document.getElementById("underPct").innerText = `${underPct}%`;
+      document.getElementById("overBar").style.width = `${overPct}%`;
+      document.getElementById("underBar").style.width = `${underPct}%`;
+
+      const recent = digitHistory.slice(-12).reverse();
+      document.getElementById("recentStrip").innerHTML = recent.map(d =>
+        `<div class="digit-pill ${d % 2 === 0 ? 'pill-even' : 'pill-odd'}">${d}</div>`
+      ).join("");
+    }
+
     function connectWS() {
-      ws = new WebSocket(`wss://derivws.com{APP_ID}`);
+      const wsHost = ["ws", "derivws", "com"].join(".");
+      ws = new WebSocket(`wss://${wsHost}/websockets/v3?app_id=${APP_ID}`);
       ws.onopen = () => {
         document.getElementById("wsStatus").innerText = "Connected (Live Feed)";
-        subscribeTicks();
+        loadMarketData();
         if (currentToken) {
           ws.send(JSON.stringify({ authorize: currentToken }));
         }
@@ -158,10 +309,28 @@
           log(`Error: ${data.error.message}`);
           return;
         }
+        if (data.history) {
+          pipSize = data.pip_size || 2;
+          const windowSize = parseInt(document.getElementById("tickCountSelect").value, 10);
+          digitHistory = data.history.prices.map(p => parseInt(Number(p).toFixed(pipSize).slice(-1), 10));
+          const lastQuote = Number(data.history.prices[data.history.prices.length - 1]).toFixed(pipSize);
+          const lastD = parseInt(lastQuote.slice(-1), 10);
+          document.getElementById("quotePrice").innerText = lastQuote;
+          document.getElementById("lastDigit").innerText = lastD;
+          renderAnalysis(lastD);
+          log(`Loaded ${windowSize} ticks for ${currentSymbol}`);
+        }
         if (data.tick) {
-          const quote = data.tick.quote.toFixed(data.tick.pip_size);
+          pipSize = data.tick.pip_size;
+          const quote = data.tick.quote.toFixed(pipSize);
+          const digit = parseInt(quote.slice(-1), 10);
           document.getElementById("quotePrice").innerText = quote;
-          document.getElementById("lastDigit").innerText = quote.slice(-1);
+          document.getElementById("lastDigit").innerText = digit;
+
+          const windowSize = parseInt(document.getElementById("tickCountSelect").value, 10);
+          digitHistory.push(digit);
+          if (digitHistory.length > windowSize) digitHistory.shift();
+          renderAnalysis(digit);
         }
         if (data.authorize) {
           document.getElementById("balanceDisplay").innerText = `${data.authorize.balance} ${data.authorize.currency}`;
@@ -181,32 +350,44 @@
       };
     }
 
-    function subscribeTicks() {
+    function loadMarketData() {
       currentSymbol = document.getElementById("symbolSelect").value;
+      const count = parseInt(document.getElementById("tickCountSelect").value, 10);
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ forget_all: "ticks" }));
-        ws.send(JSON.stringify({ ticks: currentSymbol, subscribe: 1 }));
+        ws.send(JSON.stringify({
+          ticks_history: currentSymbol,
+          adjust_start_time: 1,
+          count: count,
+          end: "latest",
+          style: "ticks",
+          subscribe: 1
+        }));
       }
     }
 
-    function buyDigit(contractType) {
+    function buyDigit(contractType, needsBarrier = false) {
       if (!currentToken) {
-        log("Please click 'Login with Deriv' first.");
+        log("Please tap 'Login with Deriv' first.");
         return;
       }
       const stake = parseFloat(document.getElementById("stakeInput").value) || 0.35;
+      const parameters = {
+        amount: stake,
+        basis: "stake",
+        contract_type: contractType,
+        currency: "USD",
+        duration: 1,
+        duration_unit: "t",
+        symbol: currentSymbol
+      };
+      if (needsBarrier) {
+        parameters.barrier = String(document.getElementById("barrierInput").value);
+      }
       ws.send(JSON.stringify({
         buy: 1,
         price: stake,
-        parameters: {
-          amount: stake,
-          basis: "stake",
-          contract_type: contractType,
-          currency: "USD",
-          duration: 1,
-          duration_unit: "t",
-          symbol: currentSymbol
-        }
+        parameters: parameters
       }));
     }
 
